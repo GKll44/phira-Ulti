@@ -25,7 +25,7 @@ use prpr::{
     info::ChartInfo,
     scene::{show_error, NextScene},
     task::Task,
-    ui::{button_hit_large, clip_rounded_rect, ClipType, DRectButton, Dialog, FontArc, RectButton, Scroll, Ui},
+    ui::{button_hit_large, clip_rounded_rect, ClipType, DRectButton, Dialog, FontArc, RectButton, Scroll, Ui, UI_SCALE},
 };
 use prpr_l10n::LANG_IDENTS;
 use reqwest::StatusCode;
@@ -392,6 +392,7 @@ impl Page for HomePage {
     fn enter(&mut self, s: &mut SharedState) -> Result<()> {
         if self.need_back {
             self.sf.enter(s.t);
+            s.fader.title_typing_start = s.t;
             self.need_back = false;
         }
         self.fetch_has_new();
@@ -399,6 +400,14 @@ impl Page for HomePage {
     }
 
     fn touch(&mut self, touch: &Touch, s: &mut SharedState) -> Result<bool> {
+        // Home is rendered unscaled, so map the camera-space touch back into
+        // the design coordinates its hit rects were recorded in.
+        let scale = prpr::ui::ui_scale();
+        let mut touch = (*touch).clone();
+        if scale != 1. {
+            touch.position *= scale;
+        }
+        let touch = &touch;
         if self.sf.transiting() {
             return Ok(true);
         }
@@ -736,12 +745,42 @@ impl Page for HomePage {
     }
 
     fn render(&mut self, ui: &mut Ui, s: &mut SharedState) -> Result<()> {
+        // The home layout is a fixed landscape design: keep it 1:1 so the cards
+        // do not get pushed off screen (and become untappable) by the UI scale.
+        let scale = prpr::ui::ui_scale();
+        let saved = (scale != 1.).then(|| {
+            let top = ui.top;
+            let bits = UI_SCALE.swap(1f32.to_bits(), Ordering::Relaxed);
+            ui.top = top * scale;
+            set_camera(&ui.camera());
+            (top, bits)
+        });
+        let res = self.render_unscaled(ui, s);
+        if let Some((top, bits)) = saved {
+            UI_SCALE.store(bits, Ordering::Relaxed);
+            ui.top = top;
+            set_camera(&ui.camera());
+        }
+        res
+    }
+
+    fn next_page(&mut self) -> NextPage {
+        self.next_page.take().unwrap_or_default()
+    }
+
+    fn next_scene(&mut self, s: &mut SharedState) -> NextScene {
+        self.sf.next_scene(s.t).unwrap_or_default()
+    }
+}
+
+impl HomePage {
+    fn render_unscaled(&mut self, ui: &mut Ui, s: &mut SharedState) -> Result<()> {
         let t = s.t;
         let rt = s.rt;
 
         let cp = self.char_screen_p.now(rt);
         s.render_fader(ui, |ui| {
-            let r = Rect::new(-1. + 0.14 * cp, -ui.top + 0.12, 1., 1.7);
+            let r = Rect::new(-ui.half_width() + 0.14 * cp, -ui.top + 0.12, 1., 1.7);
             if let Some(illu) = &self.char_illu {
                 let p = self.char_appear_p.now(t);
                 let (ox, oy, ow, oh) = self.character.illu_adjust;
@@ -841,7 +880,7 @@ impl Page for HomePage {
         s.fader.roll_back();
         s.render_fader(ui, |ui| {
             let rad = 0.05;
-            let ct = (0.92, -ui.top + 0.08);
+            let ct = (ui.half_width() - 0.08, -ui.top + 0.08);
             self.btn_user.config.radius = rad;
             let r = Rect::new(ct.0, ct.1, 0., 0.).feather(rad);
             self.btn_user.build(ui, t, r, |ui, _| {
@@ -897,13 +936,5 @@ impl Page for HomePage {
         self.sf.render(ui, t);
 
         Ok(())
-    }
-
-    fn next_page(&mut self) -> NextPage {
-        self.next_page.take().unwrap_or_default()
-    }
-
-    fn next_scene(&mut self, s: &mut SharedState) -> NextScene {
-        self.sf.next_scene(s.t).unwrap_or_default()
     }
 }

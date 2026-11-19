@@ -320,9 +320,10 @@ impl Scroll {
         let extra_scroll = if let Some(matrix) = self.matrix {
             let (mx, my) = mouse_position();
             let vp = crate::ext::get_viewport();
+            let q = crate::ui::ui_scale();
             let pt = Point::new(
-                (mx - vp.0 as f32) / vp.2 as f32 * 2. - 1.,
-                ((my - (screen_height() - (vp.1 + vp.3) as f32)) / vp.3 as f32 * 2. - 1.) / (vp.2 as f32 / vp.3 as f32),
+                ((mx - vp.0 as f32) / vp.2 as f32 * 2. - 1.) / q,
+                (((my - (screen_height() - (vp.1 + vp.3) as f32)) / vp.3 as f32 * 2. - 1.) / (vp.2 as f32 / vp.3 as f32)) / q,
             );
             let pt = matrix.transform_point(&pt);
             if pt.x < 0. || pt.y < 0. || pt.x > self.size.0 || pt.y > self.size.1 {

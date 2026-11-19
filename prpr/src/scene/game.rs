@@ -19,7 +19,7 @@ use crate::{
     parse::{parse_extra, parse_pec, parse_phigros, parse_rpe},
     task::Task,
     time::TimeManager,
-    ui::{OffsetAnalysisPanel, OffsetPanelAction, OffsetPanelLabels, RectButton, TextPainter, Ui},
+    ui::{pause_sound, OffsetAnalysisPanel, OffsetPanelAction, OffsetPanelLabels, RectButton, TextPainter, Ui},
 };
 use anyhow::{bail, Context, Result};
 use concat_string::concat_string;
@@ -410,14 +410,32 @@ impl GameScene {
                     self.music.pause()?;
                 }
                 tm.pause();
+                pause_sound();
                 #[cfg(target_env = "ohos")]
                 miniquad::native::set_interceptor_state(false);
             }
         }
         ui.alpha(res.alpha, |ui| {
             ui.text("MAGIC BUGFIX TEXT").color(Color::new(0., 0., 0., 0.)).draw();
-            if tm.now() as f32 - self.pause_first_time <= PAUSE_CLICK_INTERVAL {
-                ui.fill_circle(pause_center.x, pause_center.y, 0.05, Color::new(1., 1., 1., 0.5));
+            let remain = (self.pause_first_time + PAUSE_CLICK_INTERVAL - tm.now() as f32) / PAUSE_CLICK_INTERVAL;
+            if remain > 0. && remain <= 1. {
+                // Ring shrinks clockwise from the top as the double-click window drains.
+                let r_out = 0.05;
+                let r_in = 0.044;
+                let a0 = -std::f32::consts::FRAC_PI_2;
+                let a1 = a0 + std::f32::consts::TAU * remain;
+                const SEGS: usize = 48;
+                let pt = |r: f32, a: f32| lyon::math::point(pause_center.x + r * a.cos(), pause_center.y + r * a.sin());
+                let mut path = lyon::path::Path::builder();
+                path.begin(pt(r_out, a0));
+                for i in 1..=SEGS {
+                    path.line_to(pt(r_out, a0 + (a1 - a0) * i as f32 / SEGS as f32));
+                }
+                for i in (0..=SEGS).rev() {
+                    path.line_to(pt(r_in, a0 + (a1 - a0) * i as f32 / SEGS as f32));
+                }
+                path.end(true);
+                ui.fill_path(&path.build(), Color::new(1., 1., 1., 0.45));
             }
 
             let margin = 0.03;
@@ -660,7 +678,7 @@ impl GameScene {
                 }
             }
             if self.mode == GameMode::Exercise {
-                let asp = self.touch_scale();
+                let asp = self.touch_scale() * crate::ui::ui_scale();
                 for touch in ui.ensure_touches() {
                     touch.position *= asp;
                 }
@@ -851,6 +869,7 @@ impl Scene for GameScene {
             self.pause_rewind = None;
             self.music.pause()?;
             tm.pause();
+            pause_sound();
         }
         #[cfg(target_env = "ohos")]
         miniquad::native::set_interceptor_state(false);
@@ -1063,6 +1082,7 @@ impl Scene for GameScene {
                     self.music.pause()?;
                 }
                 tm.pause();
+                pause_sound();
             }
         }
         if Self::interactive(res, &self.state) {
@@ -1124,7 +1144,7 @@ impl Scene for GameScene {
         }
         if self.mode == GameMode::Exercise && tm.paused() {
             let touch = Touch {
-                position: touch.position * self.touch_scale(),
+                position: touch.position * self.touch_scale() * crate::ui::ui_scale(),
                 ..touch.clone()
             };
             if self.exercise_btns.0.touch(&touch) {
@@ -1171,7 +1191,7 @@ impl Scene for GameScene {
             ..Default::default()
         });
         clear_background(BLACK);
-        draw_background(*res.background);
+        draw_background(*res.background, 1.);
         pop_camera_state();
 
         let chart_target_vp = if res.chart_target.is_some() {
@@ -1207,8 +1227,9 @@ impl Scene for GameScene {
         if self.mode == GameMode::TweakOffset {
             push_camera_state();
             self.gl.quad_gl.viewport(None);
+            let scale = crate::ui::ui_scale();
             set_camera(&Camera2D {
-                zoom: vec2(1., -screen_aspect()),
+                zoom: vec2(scale, -screen_aspect() * scale),
                 render_target: self.res.chart_target.as_ref().map(|it| it.output()).or(self.res.camera.render_target),
                 ..Default::default()
             });
@@ -1242,10 +1263,10 @@ impl Scene for GameScene {
                 draw_texture_ex(
                     target.output().texture,
                     -1.,
-                    -ui.top,
+                    -1. / asp,
                     WHITE,
                     DrawTextureParams {
-                        dest_size: Some(vec2(2., ui.top * 2.)),
+                        dest_size: Some(vec2(2., 2. / asp)),
                         ..Default::default()
                     },
                 );

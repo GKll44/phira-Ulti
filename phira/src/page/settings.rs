@@ -20,7 +20,7 @@ use prpr::{
     log::{self, LogManager},
     scene::{request_input, return_input, show_error, show_message, take_input},
     task::Task,
-    ui::{DRectButton, Scroll, Slider, Ui, PREFER_REDUCED_MOTION, UI_SFX_VOLUME},
+    ui::{DRectButton, Scroll, Slider, Ui, PREFER_REDUCED_MOTION, UI_SCALE, UI_SFX_VOLUME},
 };
 use prpr_l10n::{LanguageIdentifier, LANG_IDENTS, LANG_NAMES};
 use reqwest::Url;
@@ -137,6 +137,7 @@ static STAFF_LIST: Lazy<StaffList> = Lazy::new(|| {
 enum SettingListType {
     General,
     Audio,
+    Graphics,
     Chart,
     Debug,
     About,
@@ -145,6 +146,7 @@ enum SettingListType {
 pub struct SettingsPage {
     list_general: GeneralList,
     list_audio: AudioList,
+    list_graphics: GraphicsList,
     list_chart: ChartList,
     list_debug: DebugList,
 
@@ -163,16 +165,18 @@ impl SettingsPage {
         Self {
             list_general: GeneralList::new(icon_lang),
             list_audio: AudioList::new(),
+            list_graphics: GraphicsList::new(),
             list_chart: ChartList::new(),
             list_debug: DebugList::new(),
 
             tabs: Tabs::new([
                 (SettingListType::General, || tl!("general")),
                 (SettingListType::Audio, || tl!("audio")),
+                (SettingListType::Graphics, || tl!("graphics")),
                 (SettingListType::Chart, || tl!("chart")),
                 (SettingListType::Debug, || tl!("debug")),
                 (SettingListType::About, || tl!("about")),
-            ] as [(SettingListType, TitleFn); 5]),
+            ] as [(SettingListType, TitleFn); 6]),
 
             scroll: Scroll::new(),
             save_time: f32::INFINITY,
@@ -203,6 +207,7 @@ impl Page for SettingsPage {
         if match self.tabs.selected() {
             SettingListType::General => self.list_general.top_touch(touch, t),
             SettingListType::Audio => self.list_audio.top_touch(touch, t),
+            SettingListType::Graphics => self.list_graphics.top_touch(touch, t),
             SettingListType::Chart => self.list_chart.top_touch(touch, t),
             SettingListType::Debug => self.list_debug.top_touch(touch, t),
             SettingListType::About => false,
@@ -220,6 +225,7 @@ impl Page for SettingsPage {
         if let Some(p) = match self.tabs.selected() {
             SettingListType::General => self.list_general.touch(touch, t)?,
             SettingListType::Audio => self.list_audio.touch(touch, t)?,
+            SettingListType::Graphics => self.list_graphics.touch(touch, t)?,
             SettingListType::Chart => self.list_chart.touch(touch, t)?,
             SettingListType::Debug => self.list_debug.touch(touch, t)?,
             SettingListType::About => None,
@@ -239,6 +245,7 @@ impl Page for SettingsPage {
         let changed = match self.tabs.selected() {
             SettingListType::General => self.list_general.update(t)?,
             SettingListType::Audio => self.list_audio.update(t)?,
+            SettingListType::Graphics => self.list_graphics.update(t)?,
             SettingListType::Chart => self.list_chart.update(t)?,
             SettingListType::Debug => false,
             SettingListType::About => false,
@@ -269,6 +276,7 @@ impl Page for SettingsPage {
                     self.scroll.render(ui, |ui| match item {
                         SettingListType::General => self.list_general.render(ui, r, t),
                         SettingListType::Audio => self.list_audio.render(ui, r, t),
+                        SettingListType::Graphics => self.list_graphics.render(ui, r, t),
                         SettingListType::Chart => self.list_chart.render(ui, r, t),
                         SettingListType::Debug => self.list_debug.render(ui, r, t),
                         SettingListType::About => render_about(ui, r, &self.icon),
@@ -407,9 +415,6 @@ struct GeneralList {
 
     lang_btn: ChooseButton,
 
-    #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
-    fullscreen_btn: DRectButton,
-
     cache_btn: DRectButton,
     // On regular builds offline mode also skips the online session restore.
     // HYKB builds always restore (the channel requires the online
@@ -419,9 +424,6 @@ struct GeneralList {
     server_status_btn: DRectButton,
     mp_btn: DRectButton,
     mp_addr_btn: DRectButton,
-    #[cfg(not(target_env = "ohos"))]
-    lowq_btn: DRectButton,
-    prefer_reduced_motion_btn: DRectButton,
     insecure_btn: DRectButton,
     enable_anys_btn: DRectButton,
     anys_gateway_btn: DRectButton,
@@ -446,17 +448,11 @@ impl GeneralList {
                         .unwrap_or_default(),
                 ),
 
-            #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
-            fullscreen_btn: DRectButton::new(),
-
             cache_btn: DRectButton::new(),
             offline_btn: DRectButton::new(),
             server_status_btn: DRectButton::new(),
             mp_btn: DRectButton::new(),
             mp_addr_btn: DRectButton::new(),
-            #[cfg(not(target_env = "ohos"))]
-            lowq_btn: DRectButton::new(),
-            prefer_reduced_motion_btn: DRectButton::new(),
             insecure_btn: DRectButton::new(),
             enable_anys_btn: DRectButton::new(),
             anys_gateway_btn: DRectButton::new(),
@@ -505,15 +501,6 @@ impl GeneralList {
             return Ok(Some(false));
         }
 
-        #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
-        if self.fullscreen_btn.touch(touch, t) {
-            config.fullscreen_mode ^= true;
-
-            macroquad::window::set_fullscreen(config.fullscreen_mode);
-
-            return Ok(Some(true));
-        }
-
         if self.cache_btn.touch(touch, t) {
             fs::remove_dir_all(dir::cache()?)?;
             self.update_cache_size()?;
@@ -534,16 +521,6 @@ impl GeneralList {
         }
         if self.mp_addr_btn.touch(touch, t) {
             request_input("mp_addr", InputBox::new().default_text(&config.mp_address));
-            return Ok(Some(true));
-        }
-        #[cfg(not(target_env = "ohos"))]
-        if self.lowq_btn.touch(touch, t) {
-            config.sample_count = if config.sample_count == 1 { 2 } else { 1 };
-            return Ok(Some(true));
-        }
-        if self.prefer_reduced_motion_btn.touch(touch, t) {
-            data.prefer_reduced_motion ^= true;
-            PREFER_REDUCED_MOTION.store(data.prefer_reduced_motion, Ordering::Relaxed);
             return Ok(Some(true));
         }
         if self.insecure_btn.touch(touch, t) {
@@ -623,12 +600,6 @@ impl GeneralList {
             self.lang_btn.render(ui, rr, t);
         }
 
-        #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
-        item! {
-            render_title(ui, tl!("item-fullscreen"), None);
-            render_switch(ui, rr, t, &mut self.fullscreen_btn, config.fullscreen_mode);
-        }
-
         // HYKB builds still restore the session and run the anti-addiction
         // check while offline, so their subtitle must not claim that all
         // online functionality is disabled.
@@ -651,15 +622,6 @@ impl GeneralList {
         item! {
             render_title(ui, tl!("item-mp-addr"), Some(tl!("item-mp-addr-sub")));
             self.mp_addr_btn.render_text(ui, rr, t, &config.mp_address, 0.4, false);
-        }
-        item! {
-            render_title(ui, tl!("item-prefer-reduced-motion"), Some(tl!("item-prefer-reduced-motion-sub")));
-            render_switch(ui, rr, t, &mut self.prefer_reduced_motion_btn, data.prefer_reduced_motion);
-        }
-        #[cfg(not(target_env = "ohos"))]
-        item! {
-            render_title(ui, tl!("item-lowq"), Some(tl!("item-lowq-sub")));
-            render_switch(ui, rr, t, &mut self.lowq_btn, config.sample_count == 1);
         }
         item! {
             let cache_size = if let Some(size) = self.cache_size {
@@ -685,6 +647,152 @@ impl GeneralList {
             self.anys_gateway_btn.render_text(ui, rr, t, &data.anys_gateway, 0.4, false);
         }
         self.lang_btn.render_top(ui, t, 1.);
+        (w, h)
+    }
+}
+
+struct GraphicsList {
+    #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
+    fullscreen_btn: DRectButton,
+    ui_scale_slider: Slider,
+    #[cfg(not(target_env = "ohos"))]
+    aa_samples_btn: DRectButton,
+    blur_slider: Slider,
+    texture_filter_btn: DRectButton,
+    fxaa_btn: DRectButton,
+    disable_effect_btn: DRectButton,
+    particle_btn: DRectButton,
+    prefer_reduced_motion_btn: DRectButton,
+}
+
+impl GraphicsList {
+    pub fn new() -> Self {
+        Self {
+            #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
+            fullscreen_btn: DRectButton::new(),
+            ui_scale_slider: Slider::new(0.75..1.5, 0.05),
+            #[cfg(not(target_env = "ohos"))]
+            aa_samples_btn: DRectButton::new(),
+            blur_slider: Slider::new(0.0..100.0, 5.0),
+            texture_filter_btn: DRectButton::new(),
+            fxaa_btn: DRectButton::new(),
+            disable_effect_btn: DRectButton::new(),
+            particle_btn: DRectButton::new(),
+            prefer_reduced_motion_btn: DRectButton::new(),
+        }
+    }
+
+    pub fn top_touch(&mut self, _touch: &Touch, _t: f32) -> bool {
+        false
+    }
+
+    pub fn touch(&mut self, touch: &Touch, t: f32) -> Result<Option<bool>> {
+        let data = get_data_mut();
+        let config = &mut data.config;
+        #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
+        if self.fullscreen_btn.touch(touch, t) {
+            config.fullscreen_mode ^= true;
+
+            macroquad::window::set_fullscreen(config.fullscreen_mode);
+
+            return Ok(Some(true));
+        }
+        if let Some(_) = self.ui_scale_slider.touch(touch, t, &mut config.ui_scale) {
+            UI_SCALE.store(config.ui_scale.to_bits(), Ordering::Relaxed);
+            return Ok(Some(true));
+        }
+        #[cfg(not(target_env = "ohos"))]
+        if self.aa_samples_btn.touch(touch, t) {
+            config.sample_count = match config.sample_count {
+                1 => 2,
+                2 => 4,
+                _ => 1,
+            };
+            return Ok(Some(true));
+        }
+        if let wt @ Some(_) = self.blur_slider.touch(touch, t, &mut config.background_blur) {
+            return Ok(wt);
+        }
+        if self.texture_filter_btn.touch(touch, t) {
+            config.texture_filter ^= true;
+            return Ok(Some(true));
+        }
+        if self.fxaa_btn.touch(touch, t) {
+            config.fxaa ^= true;
+            return Ok(Some(true));
+        }
+        if self.disable_effect_btn.touch(touch, t) {
+            config.disable_effect ^= true;
+            return Ok(Some(true));
+        }
+        if self.particle_btn.touch(touch, t) {
+            config.particle ^= true;
+            return Ok(Some(true));
+        }
+        if self.prefer_reduced_motion_btn.touch(touch, t) {
+            data.prefer_reduced_motion ^= true;
+            PREFER_REDUCED_MOTION.store(data.prefer_reduced_motion, Ordering::Relaxed);
+            return Ok(Some(true));
+        }
+        Ok(None)
+    }
+
+    pub fn update(&mut self, _t: f32) -> Result<bool> {
+        Ok(false)
+    }
+
+    pub fn render(&mut self, ui: &mut Ui, r: Rect, t: f32) -> (f32, f32) {
+        let w = r.w;
+        let mut h = 0.;
+        macro_rules! item {
+            ($($b:tt)*) => {{
+                $($b)*
+                ui.dy(ITEM_HEIGHT);
+                h += ITEM_HEIGHT;
+            }}
+        }
+        let rr = right_rect(w);
+
+        let data = get_data();
+        let config = &data.config;
+        #[cfg(all(any(target_os = "windows", target_os = "linux"), not(target_env = "ohos")))]
+        item! {
+            render_title(ui, tl!("item-fullscreen"), None);
+            render_switch(ui, rr, t, &mut self.fullscreen_btn, config.fullscreen_mode);
+        }
+        item! {
+            render_title(ui, tl!("item-ui-scale"), Some(tl!("item-ui-scale-sub")));
+            self.ui_scale_slider.render(ui, rr, t, config.ui_scale, format!("{:.0}%", config.ui_scale * 100.));
+        }
+        #[cfg(not(target_env = "ohos"))]
+        item! {
+            render_title(ui, tl!("item-aa-samples"), Some(tl!("item-aa-samples-sub")));
+            self.aa_samples_btn.render_text(ui, rr, t, format!("{}x", config.sample_count), 0.5, false);
+        }
+        item! {
+            render_title(ui, tl!("item-background-blur"), None);
+            self.blur_slider.render(ui, rr, t, config.background_blur, format!("{:.0}", config.background_blur));
+        }
+        item! {
+            render_title(ui, tl!("item-texture-filter"), Some(tl!("item-texture-filter-sub")));
+            render_switch(ui, rr, t, &mut self.texture_filter_btn, config.texture_filter);
+        }
+        item! {
+            render_title(ui, tl!("item-fxaa"), Some(tl!("item-fxaa-sub")));
+            render_switch(ui, rr, t, &mut self.fxaa_btn, config.fxaa);
+        }
+        item! {
+            render_title(ui, tl!("item-disable-effect"), Some(tl!("item-disable-effect-sub")));
+            render_switch(ui, rr, t, &mut self.disable_effect_btn, config.disable_effect);
+        }
+        item! {
+            render_title(ui, tl!("item-particle"), Some(tl!("item-particle-sub")));
+            render_switch(ui, rr, t, &mut self.particle_btn, config.particle);
+        }
+        item! {
+            render_title(ui, tl!("item-prefer-reduced-motion"), Some(tl!("item-prefer-reduced-motion-sub")));
+            render_switch(ui, rr, t, &mut self.prefer_reduced_motion_btn, data.prefer_reduced_motion);
+        }
         (w, h)
     }
 }

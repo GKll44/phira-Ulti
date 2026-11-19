@@ -251,7 +251,7 @@ impl Scene for EndingScene {
         cam.render_target = self.target;
         let sr = ui.screen_rect();
         set_camera(&cam);
-        draw_background(*self.background);
+        draw_background(*self.background, crate::ui::ui_scale());
 
         fn ran(t: f32, l: f32, r: f32) -> f32 {
             ((t - l) / (r - l)).clamp(0., 1.)
@@ -273,13 +273,14 @@ impl Scene for EndingScene {
 
         if project_y < top {
             let c = ui.background();
+            let hw = ui.half_width();
             let y = -top + 0.12;
-            let br = Rect::new(-1., y, 2., 0.34);
-            ui.fill_rect(br, (c, (-1., y), Color { a: 0.1, ..c }, (1., y + 0.3)));
+            let br = Rect::new(-hw, y, hw * 2., 0.34);
+            ui.fill_rect(br, (c, (-hw, y), Color { a: 0.1, ..c }, (hw, y + 0.3)));
 
             let r = ui
                 .text(tl!("detail"))
-                .pos(1. - 0.02, br.bottom() + 0.02)
+                .pos(hw - 0.02, br.bottom() + 0.02)
                 .anchor(1., 0.)
                 .size(0.5)
                 .color(if self.detail_mode { semi_white(0.4) } else { WHITE })
@@ -289,7 +290,7 @@ impl Scene for EndingScene {
             let res = &self.result;
 
             let y = y - 0.07;
-            ui.fill_rect(Rect::new(-1., y, 2., 0.07), Color { a: 0.3, ..c });
+            ui.fill_rect(Rect::new(-hw, y, hw * 2., 0.07), Color { a: 0.3, ..c });
             let r = ui
                 .text(&self.info.name)
                 .pos(-0.53 + (1.2 - y) / 1.9 * 0.4, y + 0.012)
@@ -298,7 +299,7 @@ impl Scene for EndingScene {
                 .size(0.56)
                 .draw();
             ui.text(&self.info.level)
-                .pos(0.97, r.y)
+                .pos(hw - 0.03, r.y)
                 .anchor(1., 0.)
                 .size(0.56)
                 .color(semi_white(0.7))
@@ -306,7 +307,7 @@ impl Scene for EndingScene {
 
             let icon = &self.icons[icon_index(res.score, res.max_combo == res.num_of_notes)];
             let p = ran(t, 1.7, 2.4).powi(2);
-            let r = Rect::new(0.75, br.center().y, 0., 0.).feather(0.13 + (1. - p) * 0.05);
+            let r = Rect::new(hw - 0.25, br.center().y, 0., 0.).feather(0.13 + (1. - p) * 0.05);
             ui.fill_rect(r, (**icon, r, ScaleType::Fit, semi_white(p)));
 
             let y = y + 0.16;
@@ -323,7 +324,7 @@ impl Scene for EndingScene {
             let s = 1.5;
             let sr = ui.text("0").size(s).measure_using(&PGR_FONT);
             let h = sr.h;
-            ui.scissor(Rect::new(-1., y, 2., h + 0.01), |ui| {
+            ui.scissor(Rect::new(-hw, y, hw * 2., h + 0.01), |ui| {
                 for (i, d) in digits.into_iter().enumerate() {
                     let p = (p * (1. + (0.16 * (6 - i) as f32).powi(2))).min(1.);
                     let p = 1. - (1. - p).powi(3);
@@ -510,7 +511,7 @@ impl Scene for EndingScene {
             };
             ui.text(text).pos(r.right() + 0.03, y).size(s).draw_using(&BOLD_FONT);
 
-            let mut r = Rect::new(0.96, ui.top - 0.04, 0.25, 0.1);
+            let mut r = Rect::new(hw - 0.04, ui.top - 0.04, 0.25, 0.1);
             r.x -= r.w;
             r.y -= r.h;
             self.btn_proceed.render_shadow(ui, r, t, |ui, path| {
@@ -586,12 +587,12 @@ impl Scene for EndingScene {
                         .color(semi_black(0.6))
                         .size(text_size);
                     let tr = text.measure_using(&BOLD_FONT);
-                    let r = Rect::new(-1., tr.y, tr.right() + 1.03, tr.h);
+                    let r = Rect::new(-hw, tr.y, tr.right() + hw + 0.03, tr.h);
                     let mut b = text.ui.builder(WHITE);
-                    b.add(-1., tr.y);
+                    b.add(-hw, tr.y);
                     b.add(r.right(), tr.y);
                     b.add(r.right() - tr.h * skew_height_ratio, tr.bottom());
-                    b.add(-1., tr.bottom());
+                    b.add(-hw, tr.bottom());
                     b.triangle(0, 1, 2);
                     b.triangle(0, 2, 3);
                     b.commit();
@@ -636,7 +637,7 @@ impl Scene for EndingScene {
             let pad = 0.02;
             let mw = 0.4;
             let w = s * 2. + pad + ui.text(&self.player_name).size(0.6).measure().w.min(mw) + 0.02;
-            let r = Rect::new(-0.96, -top + 0.04, w, s * 2.);
+            let r = Rect::new(-ui.half_width() + 0.04, -top + 0.04, w, s * 2.);
             ui.fill_path(&r.feather(0.01).rounded(s + 0.01), semi_black(0.6));
             ui.avatar(r.x + s, r.y + s, s, t, Ok(Some(self.player.clone())));
             let lf = r.x + s * 2. + pad;

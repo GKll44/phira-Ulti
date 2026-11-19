@@ -1,4 +1,4 @@
-use super::Ui;
+use super::{ui_scale, Ui};
 use crate::{
     core::{Matrix, Point, Vector},
     ext::get_viewport,
@@ -93,12 +93,12 @@ impl<'a, 's, 'ui> DrawText<'a, 's, 'ui> {
     }
 
     fn get_scale(&self, w: i32) -> f32 {
-        0.04 * self.size * w as f32
+        0.04 * self.size * w as f32 * ui_scale()
     }
 
     fn bounds(&self, (x, y, w, h): (f32, f32, f32, f32)) -> Rect {
         let vp = get_viewport();
-        let s = 2. / vp.2 as f32;
+        let s = 2. / (vp.2 as f32 * ui_scale());
         let mut rect = Rect::new(self.pos.0 - x * s, self.pos.1 - y * s, w * s, h * s);
         rect.x -= rect.w * self.anchor.0;
         rect.y -= rect.h * self.anchor.1;
@@ -144,7 +144,7 @@ impl<'a, 's, 'ui> DrawText<'a, 's, 'ui> {
             section = section.add_text(Text::new(text).with_scale(scale).with_color(self.color));
         }
 
-        let s = 2. / vp.2 as f32;
+        let s = 2. / (vp.2 as f32 * ui_scale());
         if let Some(max_width) = self.max_width {
             section = section.with_bounds((max_width / s, f32::INFINITY));
         }
@@ -215,7 +215,7 @@ impl<'a, 's, 'ui> DrawText<'a, 's, 'ui> {
         let (section, bound) = self.measure_inner(&text, &mut painter);
         let rect = self.bounds(bound);
         let vp = get_viewport();
-        let s = vp.2 as f32 / 2.;
+        let s = vp.2 as f32 / 2. * ui_scale();
         if let Some(painter) = &mut painter {
             painter.brush.queue(section);
         } else {

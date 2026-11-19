@@ -128,7 +128,7 @@ impl OffsetAnalysisPanel {
         ui.scope(|ui| {
             let width = 0.55;
             let height = 0.4;
-            ui.dx(1. - width - 0.02);
+            ui.dx(ui.half_width() - width - 0.02);
             ui.dy(ui.top - height - 0.02);
             ui.fill_rect(Rect::new(0., 0., width, height), GRAY);
             ui.dy(0.02);

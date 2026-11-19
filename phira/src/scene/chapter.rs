@@ -296,14 +296,15 @@ impl Scene for ChapterScene {
         let p = (t / 0.4).min(1.);
         let p = 1. - (1. - p).powi(3);
 
-        let r = Rect::new(-0.83, -0.35, 0.6, 0.12);
+        let f = (ui.half_width() / 0.9).min(1.);
+        let r = Rect::new(-0.83 * f, -0.35, 0.6 * f, 0.12);
         ui.scissor(r, |ui| {
             ui.text(title).pos(r.x, r.y + (1. - p) * 0.1).size(1.4).draw_using(&BOLD_FONT);
         });
         ui.text(intro)
             .pos(r.x, r.bottom() + 0.02)
             .size(0.44)
-            .max_width(0.74)
+            .max_width(0.74 * f)
             .multiline()
             .color(semi_white(p))
             .draw();
@@ -320,7 +321,7 @@ impl Scene for ChapterScene {
                 .draw_using(&BOLD_FONT);
         });
 
-        let r = Rect::new(0.2, -ui.top, 0.6, ui.top * 2.);
+        let r = Rect::new(0.2 * f, -ui.top, 0.6 * f, ui.top * 2.);
         self.scroll.size((r.w, r.h));
         ui.scope(|ui| {
             ui.dx(r.x);
@@ -331,13 +332,13 @@ impl Scene for ChapterScene {
                 let mut y = 0.;
                 let step = Self::HEIGHT + Self::PAD;
                 for chart in &mut self.charts {
-                    let r = Rect::new(-Self::WIDTH / 2., y - Self::HEIGHT / 2., Self::WIDTH, Self::HEIGHT);
+                    let r = Rect::new(-Self::WIDTH / 2. * f, y - Self::HEIGHT / 2., Self::WIDTH * f, Self::HEIGHT);
                     chart.btn.render_shadow(ui, r, t, |ui, path| {
                         ui.fill_path(&path, (*chart.illu, r));
                         ui.fill_path(&path, semi_black(0.4));
                         let mut t = ui
                             .text(&chart.info.levels[self.diff as usize].level)
-                            .pos(r.right() - 0.016, r.y + 0.016)
+                            .pos(r.right() - 0.016 * f, r.y + 0.016)
                             .max_width(r.w * 2. / 3.)
                             .anchor(1., 0.)
                             .size(0.52)
@@ -357,7 +358,7 @@ impl Scene for ChapterScene {
                     y += step;
                 }
 
-                (Self::WIDTH, step * (self.charts.len() - 1) as f32 + ui.top * 2.)
+                (Self::WIDTH * f, step * (self.charts.len() - 1) as f32 + ui.top * 2.)
             });
         });
 

@@ -242,10 +242,13 @@ pub struct Fader {
     index: usize,
     back: bool,
     pub sub: bool,
+    pub title_typing_start: f32,
 }
 
 impl Fader {
     const DELTA: f32 = 0.04;
+    const TYPING_DELAY: f32 = 0.4;
+    const TYPING_INTERVAL: f32 = 0.1;
 
     pub fn new() -> Self {
         Self {
@@ -255,6 +258,7 @@ impl Fader {
             index: 0,
             back: false,
             sub: false,
+            title_typing_start: 0.,
         }
     }
 
@@ -293,6 +297,7 @@ impl Fader {
     pub fn back(&mut self, t: f32) {
         self.start_time = t;
         self.back = true;
+        self.title_typing_start = t;
     }
 
     pub fn progress_scaled(&self, t: f32, scale: f32) -> f32 {
@@ -349,10 +354,11 @@ impl Fader {
     pub fn render_title(&mut self, ui: &mut Ui, t: f32, s: &str) {
         let tp = ui.back_rect().center().y;
         let h = ui.text("L").size(1.2).no_baseline().measure_using(&BOLD_FONT).h;
-        ui.scissor(Rect::new(-1., tp - h / 2., 2., h), |ui| {
+        let hw = ui.half_width();
+        ui.scissor(Rect::new(-hw, tp - h / 2., hw * 2., h), |ui| {
             let p = self.progress_scaled(t, 1.6);
             let tp = tp + h * p - h / 2.;
-            let mut x = -0.87;
+            let mut x = -hw + 0.13;
             if s == "PHIRA" {
                 x -= ui.back_rect().w;
             }
@@ -368,6 +374,23 @@ impl Fader {
                     + 0.012;
             }
             if s == "PHIRA" {
+                const SUFFIX: &str = " Ulti";
+                let total = SUFFIX.chars().count();
+                let shown = if get_data().prefer_reduced_motion {
+                    total
+                } else {
+                    ((t - self.title_typing_start - Self::TYPING_DELAY).max(0.) / Self::TYPING_INTERVAL) as usize
+                }
+                .min(total);
+                for (i, c) in SUFFIX.chars().enumerate() {
+                    let mut text = ui.text(c.to_string()).pos(x, tp).anchor(0., 0.).size(1.2).color(WHITE);
+                    let w = if i < shown {
+                        text.draw_using(&BOLD_FONT).w
+                    } else {
+                        text.measure_using(&BOLD_FONT).w
+                    };
+                    x += w + 0.012;
+                }
                 ui.text(concat!('v', env!("CARGO_PKG_VERSION")))
                     .pos(x + 0.01, tp + h - 0.027)
                     .anchor(0., 1.)

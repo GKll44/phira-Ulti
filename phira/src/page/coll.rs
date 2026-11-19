@@ -149,13 +149,14 @@ impl Page for CollectionPage {
         let rt = s.rt;
 
         s.render_fader(ui, |ui| {
-            self.scroll.size((2., ui.top * 2.));
+            let hw = ui.half_width();
+            self.scroll.size((hw * 2., ui.top * 2.));
             ui.scope(|ui| {
-                ui.dx(-1.);
+                ui.dx(-hw);
                 ui.dy(-ui.top);
                 let cur = self.scroll.x_scroller.offset;
                 self.scroll.render(ui, |ui| {
-                    ui.dx(1.);
+                    ui.dx(hw);
                     ui.dy(ui.top);
                     let mut x = 0.;
                     let step = Self::WIDTH + Self::PAD;
@@ -187,7 +188,7 @@ impl Page for CollectionPage {
                         x += step;
                     }
 
-                    (step * (self.colls.len() - 1) as f32 + 2., Self::HEIGHT)
+                    (step * (self.colls.len() - 1) as f32 + hw * 2., Self::HEIGHT)
                 });
             })
         });

@@ -1011,7 +1011,7 @@ impl SongScene {
             };
             let chart_updated = info.chart_updated;
             config.mods = mods;
-            let preload = LoadingScene::load(fs.as_mut(), &info.illustration).await?;
+            let preload = LoadingScene::load(fs.as_mut(), &info.illustration, config.background_blur, config.texture_filter).await?;
             if let Some(output) = background_output {
                 *output.lock().unwrap() = Some(preload.1.clone());
             }
@@ -2711,7 +2711,7 @@ impl Scene for SongScene {
 
             // bottom bar
             let s = 0.25;
-            let r = Rect::new(-0.94, ui.top - s - 0.06, s, s);
+            let r = Rect::new(-ui.half_width() + 0.06, ui.top - s - 0.06, s, s);
             let icon = self.record.as_ref().map_or(0, |it| icon_index(it.score as _, it.full_combo));
             ui.fill_rect(r, (*self.rank_icons[icon], r, ScaleType::Fit));
             let score = self.record.as_ref().map(|it| it.score).unwrap_or_default();
@@ -2764,7 +2764,7 @@ impl Scene for SongScene {
             // play button
             let w = 0.26;
             let pad = 0.08;
-            let r = Rect::new(1. - pad - w, ui.top - pad - w, w, w);
+            let r = Rect::new(ui.half_width() - pad - w, ui.top - pad - w, w, w);
             self.play_btn.render_shadow(ui, r, t, |ui, path| {
                 ui.fill_path(&path, semi_white(0.3));
                 let r = r.feather(-0.04);
@@ -2783,7 +2783,7 @@ impl Scene for SongScene {
             });
 
             ui.scope(|ui| {
-                ui.dx(1. - 0.03);
+                ui.dx(ui.half_width() - 0.03);
                 ui.dy(-ui.top + 0.03);
                 let s = 0.08;
                 let r = Rect::new(-s, 0., s, s);

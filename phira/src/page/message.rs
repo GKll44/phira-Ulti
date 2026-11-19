@@ -220,7 +220,7 @@ impl Page for MessagePage {
         let d = 0.29;
         cr.x += d;
         cr.w -= d;
-        let r = Rect::new(-0.92, cr.y, 0.47, cr.h);
+        let r = Rect::new(-ui.half_width() + 0.08, cr.y, 0.47, cr.h);
         s.render_fader(ui, |ui| {
             ui.fill_path(&r.rounded(0.005), semi_black(0.4));
             let ct = r.center();

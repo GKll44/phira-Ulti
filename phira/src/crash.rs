@@ -137,7 +137,8 @@ impl Scene for CrashScene {
 
     fn render(&mut self, tm: &mut TimeManager, ui: &mut Ui) -> Result<()> {
         ui.fill_rect(ui.screen_rect(), Color::new(0.035, 0.04, 0.055, 1.));
-        let panel = Rect::new(-0.82, -0.72, 1.64, 1.44);
+        let f = (ui.half_width() / 0.82).min(1.);
+        let panel = Rect::new(-0.82 * f, -0.72, 1.64 * f, 1.44);
         ui.fill_path(&panel.rounded(0.025), semi_black(0.7));
         ui.text(crate::ttl!("crash-title"))
             .pos(0., -0.56)
@@ -149,29 +150,29 @@ impl Scene for CrashScene {
             .pos(0., -0.38)
             .anchor(0.5, 0.)
             .size(0.38)
-            .max_width(1.38)
+            .max_width(1.38 * f)
             .color(semi_white(0.85))
             .draw();
         ui.text(crate::ttl!("crash-summary", "error" => self.record.summary.clone()))
-            .pos(-0.66, -0.1)
+            .pos(-0.66 * f, -0.1)
             .anchor(0., 0.)
             .size(0.34)
-            .max_width(1.32)
+            .max_width(1.32 * f)
             .color(semi_white(0.8))
             .draw();
         ui.text(crate::ttl!("crash-log-retention"))
-            .pos(-0.66, 0.11)
+            .pos(-0.66 * f, 0.11)
             .anchor(0., 0.)
             .size(0.3)
-            .max_width(1.32)
+            .max_width(1.32 * f)
             .color(semi_white(0.65))
             .draw();
 
         let button_time = tm.now() as _;
-        let export_rect = Rect::new(-0.64, 0.34, 0.58, 0.14);
+        let export_rect = Rect::new(-0.64 * f, 0.34, 0.58 * f, 0.14);
         self.export_button
             .render_text(ui, export_rect, button_time, crate::ttl!("crash-export"), 0.42, false);
-        let exit_rect = Rect::new(0.06, 0.34, 0.58, 0.14);
+        let exit_rect = Rect::new(0.06 * f, 0.34, 0.58 * f, 0.14);
         self.exit_button
             .render_text(ui, exit_rect, button_time, crate::ttl!("crash-exit"), 0.42, false);
         if let Some(status) = &self.status {
@@ -179,7 +180,7 @@ impl Scene for CrashScene {
                 .pos(0., 0.59)
                 .anchor(0.5, 0.)
                 .size(0.3)
-                .max_width(1.35)
+                .max_width(1.35 * f)
                 .color(semi_white(0.75))
                 .draw();
         }

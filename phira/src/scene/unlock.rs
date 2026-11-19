@@ -76,7 +76,9 @@ impl UnlockScene {
             None => None,
         };
 
-        let (_, background, _) = preloaded.clone().unwrap_or(LoadingScene::load(&mut *fs, &info.illustration).await?);
+        let (_, background, _) = preloaded
+            .clone()
+            .unwrap_or(LoadingScene::load(&mut *fs, &info.illustration, config.background_blur, config.texture_filter).await?);
         let loading_scene = Box::new(LoadingScene::new(mode, info, config, fs, player, upload_fn, update_fn, save_fn, preloaded).await?);
 
         Ok(UnlockScene {

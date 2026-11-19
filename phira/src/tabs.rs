@@ -29,7 +29,6 @@ pub struct Tabs<T> {
 }
 
 impl<T> Tabs<T> {
-    const LEFT: f32 = -0.94;
     const WIDTH: f32 = 0.2;
     const DURATIONS: (f32, f32) = (0.24, 0.35);
     const CONTENT_DY: f32 = 0.06;
@@ -111,7 +110,7 @@ impl<T> Tabs<T> {
     }
 
     fn render_plain(&mut self, ui: &mut Ui, c: Color, first: bool) {
-        let mut r = Rect::new(Self::LEFT, -ui.top + 0.16, Self::WIDTH, 0.125);
+        let mut r = Rect::new(-ui.half_width() + 0.06, -ui.top + 0.16, Self::WIDTH, 0.125);
         for (index, item) in self.items.iter_mut().enumerate() {
             if index == self.selected {
                 self.y_upper.alter_to(r.y);
@@ -137,7 +136,7 @@ impl<T> Tabs<T> {
 
         let y_upper = self.y_upper.now(t);
         let y_lower = self.y_lower.now(t);
-        let r = Rect::new(Self::LEFT, y_upper, Self::WIDTH, y_lower - y_upper).nonuniform_feather(0.007, -0.012);
+        let r = Rect::new(-ui.half_width() + 0.06, y_upper, Self::WIDTH, y_lower - y_upper).nonuniform_feather(0.007, -0.012);
         rounded_rect_shadow(
             ui,
             r,

@@ -144,7 +144,7 @@ impl Page for OffsetPage {
     fn render(&mut self, ui: &mut Ui, s: &mut SharedState) -> Result<()> {
         let t = s.t;
         s.render_fader(ui, |ui| {
-            let lf = -0.92;
+            let lf = -ui.half_width() + 0.08;
             let mut r = ui.content_rect();
             r.w += r.x - lf;
             r.x = lf;

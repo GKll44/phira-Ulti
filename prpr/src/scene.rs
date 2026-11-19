@@ -471,6 +471,10 @@ impl Main {
         Judge::on_new_frame();
         let mut touches = Judge::get_touches();
         touches.iter_mut().for_each(f);
+        let scale = crate::ui::ui_scale();
+        if scale != 1. {
+            touches.iter_mut().for_each(|it| it.position /= scale);
+        }
         if !(touches.is_empty() || FULL_LOADING.with(|it| it.borrow().is_some())) {
             let now = self.tm.now();
             let delta = (now - self.last_update_time) / touches.len() as f64;
@@ -607,11 +611,11 @@ impl Main {
     }
 }
 
-fn draw_background(tex: Texture2D) {
-    let asp = screen_aspect();
-    let top = 1. / asp;
-    draw_image(tex, Rect::new(-1., -top, 2., top * 2.), ScaleType::CropCenter);
-    draw_rectangle(-1., -top, 2., top * 2., Color::new(0., 0., 0., 0.3));
+fn draw_background(tex: Texture2D, scale: f32) {
+    let top = 1. / screen_aspect() / scale;
+    let w = 1. / scale;
+    draw_image(tex, Rect::new(-w, -top, w * 2., top * 2.), ScaleType::CropCenter);
+    draw_rectangle(-w, -top, w * 2., top * 2., Color::new(0., 0., 0., 0.3));
 }
 
 pub type LocalSceneTask = LocalTask<Result<NextScene>>;

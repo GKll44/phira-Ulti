@@ -165,11 +165,12 @@ impl Page for EventPage {
         s.render_fader(ui, |ui| {
             if let Some(events) = &mut self.events {
                 ui.scope(|ui| {
-                    ui.dx(-1.);
+                    let hw = ui.half_width();
+                    ui.dx(-hw);
                     ui.dy(-ui.top);
-                    self.scroll.size((2., ui.top * 2.));
+                    self.scroll.size((hw * 2., ui.top * 2.));
                     self.scroll.render(ui, |ui| {
-                        ui.dx(1.);
+                        ui.dx(hw);
                         ui.dy(ui.top);
                         for (index, item) in events.iter_mut().enumerate() {
                             item.illu.notify();
@@ -191,7 +192,7 @@ impl Page for EventPage {
                             }
                             ui.dy(ui.top * 2.);
                         }
-                        (2., events.len() as f32 * ui.top * 2.)
+                        (hw * 2., events.len() as f32 * ui.top * 2.)
                     });
                 });
             }

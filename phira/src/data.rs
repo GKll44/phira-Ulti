@@ -9,7 +9,7 @@ use prpr::{
     config::{Config, Mods},
     info::ChartInfo,
     scene::SimpleRecord,
-    ui::PREFER_REDUCED_MOTION,
+    ui::{PREFER_REDUCED_MOTION, UI_SCALE},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -324,7 +324,9 @@ impl Data {
             .retain(|local_path, _| Path::new(&format!("{charts}/{local_path}")).exists());
 
         self.config.init();
+        self.config.ui_scale = self.config.ui_scale.clamp(0.75, 1.5);
         PREFER_REDUCED_MOTION.store(self.prefer_reduced_motion, Ordering::Relaxed);
+        UI_SCALE.store(self.config.ui_scale.to_bits(), Ordering::Relaxed);
         Ok(())
     }
 

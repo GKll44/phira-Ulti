@@ -63,29 +63,38 @@ pub struct LoadingScene {
 }
 
 impl LoadingScene {
-    pub async fn load(fs: &mut dyn FileSystem, path: &str) -> Result<(SafeTexture, SafeTexture, Color)> {
+    pub async fn load(fs: &mut dyn FileSystem, path: &str, background_blur: f32, texture_filter: bool) -> Result<(SafeTexture, SafeTexture, Color)> {
         let image = image::load_from_memory(&fs.load_file(path).await?).context("Failed to decode image")?;
         let (w, h) = (image.width(), image.height());
         let size = w as usize * h as usize;
 
         let mut blurred_rgb = image.to_rgb8();
         let color = color_thief::get_palette(&blurred_rgb, color_thief::ColorFormat::Rgb, 10, 2)?[0];
-        let mut vec = unsafe { Vec::from_raw_parts(std::mem::transmute::<*mut u8, *mut [u8; 3]>(blurred_rgb.as_mut_ptr()), size, size) };
-        fastblur::gaussian_blur(&mut vec, w as _, h as _, 50.);
-        std::mem::forget(vec);
-        let mut blurred = Vec::with_capacity(size * 4);
-        for input in blurred_rgb.chunks_exact(3) {
-            blurred.extend_from_slice(input);
-            blurred.push(255);
-        }
-        Ok((
-            Texture2D::from_rgba8(w as _, h as _, &image.into_rgba8()).into(),
+        let background = if background_blur > 0. {
+            let mut vec = unsafe { Vec::from_raw_parts(std::mem::transmute::<*mut u8, *mut [u8; 3]>(blurred_rgb.as_mut_ptr()), size, size) };
+            fastblur::gaussian_blur(&mut vec, w as _, h as _, background_blur);
+            std::mem::forget(vec);
+            let mut blurred = Vec::with_capacity(size * 4);
+            for input in blurred_rgb.chunks_exact(3) {
+                blurred.extend_from_slice(input);
+                blurred.push(255);
+            }
             Texture2D::from_image(&Image {
                 width: w as _,
                 height: h as _,
                 bytes: blurred,
             })
-            .into(),
+        } else {
+            Texture2D::from_rgba8(w as _, h as _, &image.to_rgba8())
+        };
+        let illustration = Texture2D::from_rgba8(w as _, h as _, &image.into_rgba8());
+        if !texture_filter {
+            illustration.set_filter(FilterMode::Nearest);
+            background.set_filter(FilterMode::Nearest);
+        }
+        Ok((
+            illustration.into(),
+            background.into(),
             Color::from_rgba(color.r, color.g, color.b, 255),
         ))
     }
@@ -105,7 +114,7 @@ impl LoadingScene {
     ) -> Result<Self> {
         let (background, theme_color) = match preloaded {
             Some((ill, bg, color)) => (Some((ill, bg)), color),
-            None => match Self::load(fs.as_mut(), &info.illustration).await {
+            None => match Self::load(fs.as_mut(), &info.illustration, config.background_blur, config.texture_filter).await {
                 Ok((ill, bg, color)) => (Some((ill, bg)), color),
                 Err(err) => {
                     warn!("failed to load background: {err:?}");
@@ -185,7 +194,7 @@ impl Scene for LoadingScene {
         let t = tm.now() as f32;
         cam.render_target = self.target;
         set_camera(&cam);
-        draw_background(*self.background);
+        draw_background(*self.background, crate::ui::ui_scale());
 
         ui.alpha((t / FADE_IN_TIME).min(1.), |ui| {
             let dx = if t > self.finish_time {

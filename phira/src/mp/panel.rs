@@ -296,7 +296,7 @@ impl MPPanel {
                 return true;
             }
         }
-        if touch.position.x + 1. > WIDTH {
+        if touch.position.x + 1. / prpr::ui::ui_scale() > WIDTH {
             self.side_enter_time = -tm.real_time() as f32;
             return true;
         }
@@ -655,7 +655,7 @@ impl MPPanel {
             let p = if self.side_enter_time < 0. { 1. - p } else { p };
             ui.fill_rect(ui.screen_rect(), semi_black(p * 0.6));
             let w = WIDTH;
-            let rt = f32::tween(&-1., &(w - 1.), p);
+            let rt = f32::tween(&(ui.half_width() + w), &ui.half_width(), p);
             ui.scope(|ui| {
                 ui.dx(rt - w);
                 ui.dy(-ui.top);

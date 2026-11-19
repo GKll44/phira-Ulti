@@ -498,7 +498,7 @@ impl Scene for ProfileScene {
         ui.fill_rect(r, (*self.icon_back, r));
         self.btn_back.set(ui, r);
 
-        let r = Rect::new(-0.85, -ui.top + 0.1, 0.6, 2.);
+        let r = Rect::new(-ui.half_width() + 0.15, -ui.top + 0.1, 0.6, 2.);
         let radius = 0.02;
         rounded_rect_shadow(
             ui,

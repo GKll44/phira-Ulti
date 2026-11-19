@@ -213,7 +213,7 @@ impl Scene for EventScene {
         if !self.side_enter_time.is_nan() {
             if self.side_enter_time > 0.
                 && tm.real_time() as f32 > self.side_enter_time + TRANSIT_TIME
-                && touch.position.x < 1. - LDB_WIDTH
+                && touch.position.x < 1. / prpr::ui::ui_scale() - LDB_WIDTH
                 && touch.phase == TouchPhase::Started
             {
                 self.side_enter_time = -rt;
@@ -389,10 +389,11 @@ impl Scene for EventScene {
 
         ui.fill_rect(ui.screen_rect(), semi_black((self.scroll.y_scroller.offset / 0.3).min(1.) * 0.7));
         ui.scope(|ui| {
-            ui.dx(-1.);
+            let hw = ui.half_width();
+            ui.dx(-hw);
             ui.dy(-ui.top);
             let o = self.scroll.y_scroller.offset;
-            self.scroll.size((2., ui.top * 2.));
+            self.scroll.size((hw * 2., ui.top * 2.));
             self.scroll.render(ui, |ui| {
                 let top = ui.top;
                 ui.text(&self.event.name)
@@ -403,8 +404,8 @@ impl Scene for EventScene {
                 ui.dy(ui.top * 2.);
                 if self.uml_task.is_some() {
                     let pad = 0.06;
-                    ui.loading(1., pad + 0.05, t, WHITE, ());
-                    (2., ui.top * 2. + (pad + 0.05) * 2.)
+                    ui.loading(hw, pad + 0.05, t, WHITE, ());
+                    (hw * 2., ui.top * 2. + (pad + 0.05) * 2.)
                 } else {
                     let h = match self.uml.render(
                         ui,
@@ -423,7 +424,7 @@ impl Scene for EventScene {
                             0.
                         }
                     };
-                    (2., ui.top * 2. + h + 0.02)
+                    (hw * 2., ui.top * 2. + h + 0.02)
                 }
             });
         });
@@ -440,7 +441,7 @@ impl Scene for EventScene {
         }
 
         ui.alpha(p * (elapsed / 0.3).min(1.), |ui| {
-            let r = Rect::new(1. - 0.24, ui.top - 0.12, 0., 0.).nonuniform_feather(0.19, 0.07);
+            let r = Rect::new(ui.half_width() - 0.24, ui.top - 0.12, 0., 0.).nonuniform_feather(0.19, 0.07);
             let ct = r.center();
             if let Some(status) = &self.status {
                 let bc = ui.background();
@@ -507,7 +508,7 @@ impl Scene for EventScene {
             };
             ui.fill_rect(ui.screen_rect(), semi_black(p * 0.6));
             let w = LDB_WIDTH;
-            let lf = f32::tween(&1.04, &(1. - w), p);
+            let lf = f32::tween(&(ui.half_width() + 0.04), &(ui.half_width() - w), p);
             ui.scope(|ui| {
                 ui.dx(lf);
                 ui.dy(-ui.top);

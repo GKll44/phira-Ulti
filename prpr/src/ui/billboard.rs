@@ -104,7 +104,7 @@ impl BillBoard {
     }
 
     pub fn render(&mut self, ui: &mut Ui, t: f32) {
-        let rt = 1. - PADDING;
+        let rt = ui.half_width() - PADDING;
         let tp = -ui.top + PADDING;
         let h = 0.1;
         let pd = 0.014;

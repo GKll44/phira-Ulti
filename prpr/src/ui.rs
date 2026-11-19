@@ -55,6 +55,12 @@ use std::{
 
 pub static PREFER_REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
 pub static UI_SFX_VOLUME: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
+pub static UI_SCALE: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
+
+#[inline]
+pub fn ui_scale() -> f32 {
+    f32::from_bits(UI_SCALE.load(Ordering::Relaxed))
+}
 
 #[derive(Default, Clone, Copy)]
 pub struct Gravity(u8);
@@ -690,7 +696,7 @@ impl<'a> Ui<'a> {
         });
         let viewport = viewport.unwrap_or_else(|| (0, 0, screen_width() as i32, screen_height() as i32));
         Self {
-            top: viewport.3 as f32 / viewport.2 as f32,
+            top: viewport.3 as f32 / viewport.2 as f32 / ui_scale(),
             viewport,
 
             text_painter,
@@ -711,8 +717,9 @@ impl<'a> Ui<'a> {
     }
 
     pub fn camera(&self) -> Camera2D {
+        let scale = ui_scale();
         Camera2D {
-            zoom: vec2(1., -self.viewport.2 as f32 / self.viewport.3 as f32),
+            zoom: vec2(scale, -self.viewport.2 as f32 / self.viewport.3 as f32 * scale),
             viewport: Some(self.viewport),
             ..Default::default()
         }
@@ -800,7 +807,13 @@ impl<'a> Ui<'a> {
     }
 
     pub fn screen_rect(&self) -> Rect {
-        Rect::new(-1., -self.top, 2., self.top * 2.)
+        let w = self.half_width().max(1.);
+        Rect::new(-w, -self.top, w * 2., self.top * 2.)
+    }
+
+    #[inline]
+    pub fn half_width(&self) -> f32 {
+        self.viewport.2 as f32 / self.viewport.3 as f32 * self.top
     }
 
     pub fn dialog_rect() -> Rect {
@@ -897,7 +910,9 @@ impl<'a> Ui<'a> {
     pub fn scissor<R>(&mut self, rect: Rect, f: impl FnOnce(&mut Ui) -> R) -> R {
         let igl = unsafe { get_internal_gl() };
         let gl = igl.quad_gl;
+        let q = ui_scale();
         let rect = self.rect_to_global(rect);
+        let rect = Rect::new(rect.x * q, rect.y * q, rect.w * q, rect.h * q);
         let vp = get_viewport();
         let pt = (
             vp.0 as f32 + (rect.x + 1.) / 2. * vp.2 as f32,
@@ -1233,12 +1248,12 @@ impl<'a> Ui<'a> {
 
     #[inline]
     pub fn back_rect(&self) -> Rect {
-        Rect::new(-0.97, -self.top + 0.04, 0.08, 0.08)
+        Rect::new(-self.half_width() + 0.03, -self.top + 0.04, 0.08, 0.08)
     }
 
     #[inline]
     pub fn tab_rects<'b>(&mut self, t: f32, it: impl IntoIterator<Item = (&'b mut DRectButton, Cow<'b, str>, bool)>) {
-        let mut r = Rect::new(-0.92, -self.top + 0.18, 0.2, 0.11);
+        let mut r = Rect::new(-self.half_width() + 0.08, -self.top + 0.18, 0.2, 0.11);
         for (btn, text, chosen) in it {
             btn.render_text(self, r, t, text, 0.5, chosen);
             r.y += 0.125;
@@ -1247,7 +1262,8 @@ impl<'a> Ui<'a> {
 
     #[inline]
     pub fn content_rect(&self) -> Rect {
-        Rect::new(-0.7, -self.top + 0.15, 1.67, self.top * 2. - 0.18)
+        let hw = self.half_width();
+        Rect::new(-hw + 0.3, -self.top + 0.15, hw * 2. - 0.33, self.top * 2. - 0.18)
     }
 
     pub fn full_loading<'b>(&mut self, text: impl Into<Cow<'b, str>>, t: f32) {

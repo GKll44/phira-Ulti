@@ -427,7 +427,7 @@ impl Page for FavoritesPage {
 
         if self.side_enter_time.is_finite() {
             if self.side_enter_time > 0. && rt > self.side_enter_time + INFO_TRANSIT {
-                if touch.position.x < 1. - INFO_WIDTH && touch.phase == TouchPhase::Started {
+                if touch.position.x < 1. / prpr::ui::ui_scale() - INFO_WIDTH && touch.phase == TouchPhase::Started {
                     self.side_enter_time = -rt;
                     return Ok(true);
                 }
@@ -1117,7 +1117,7 @@ impl Page for FavoritesPage {
 
             if let Some(index) = self.active_folder {
                 ui.scope(|ui| {
-                    ui.dx(1. - 0.03);
+                    ui.dx(ui.half_width() - 0.03);
                     ui.dy(-ui.top + 0.03);
                     let s = 0.08;
                     let r = Rect::new(-s, 0., s, s);
@@ -1193,16 +1193,17 @@ impl Page for FavoritesPage {
                 });
             }
 
-            self.scroll.size((2., content_h));
+            self.scroll.size((ui.half_width() * 2., content_h));
 
             ui.scope(|ui| {
-                ui.dx(-1.);
+                let hw = ui.half_width();
+                ui.dx(-hw);
                 ui.dy(top);
                 self.scroll.render(ui, |ui| {
                     let start_x = 0.12;
                     let mut x = start_x;
                     let mut y = 0.02;
-                    let max_x = 2.0 - 0.12;
+                    let max_x = hw * 2. - 0.12;
                     let cols = ((max_x - start_x + CARD_PAD) / (CARD_WIDTH + CARD_PAD)).floor() as usize;
                     let cols = cols.max(1);
 
@@ -1261,14 +1262,14 @@ impl Page for FavoritesPage {
                     }
 
                     let total_h = y + CARD_HEIGHT + CARD_PAD + 0.1;
-                    (2., total_h)
+                    (hw * 2., total_h)
                 });
             });
 
             // 新建收藏夹按钮 || Create folder button
             let btn_w = 0.28;
             let btn_h = 0.1;
-            let mut btn_r = Rect::new(1.0 - btn_w - 0.04, bottom - btn_h - 0.02, btn_w, btn_h);
+            let mut btn_r = Rect::new(ui.half_width() - btn_w - 0.04, bottom - btn_h - 0.02, btn_w, btn_h);
             let ct = btn_r.center();
             self.create_btn.render_shadow(ui, btn_r, t, |ui, path| {
                 ui.fill_path(&path, semi_black(0.5));
@@ -1302,7 +1303,7 @@ impl Page for FavoritesPage {
             let p = if self.side_enter_time < 0. { 1. - p } else { p };
             ui.fill_rect(ui.screen_rect(), semi_black(p * 0.6));
             let w = INFO_WIDTH;
-            let lf = f32::tween(&1.04, &(1. - w), p);
+            let lf = f32::tween(&(ui.half_width() + 0.04), &(ui.half_width() - w), p);
             ui.scope(|ui| {
                 ui.dx(lf);
                 ui.dy(-ui.top);
@@ -1331,7 +1332,7 @@ impl Page for FavoritesPage {
             let p = if self.side_enter_time < 0. { 1. - p } else { p };
             ui.fill_rect(ui.screen_rect(), semi_black(p * 0.6));
             let w = INFO_WIDTH;
-            let lf = f32::tween(&1.04, &(1. - w), p);
+            let lf = f32::tween(&(ui.half_width() + 0.04), &(ui.half_width() - w), p);
             ui.scope(|ui| {
                 ui.dx(lf);
                 ui.dy(-ui.top);
