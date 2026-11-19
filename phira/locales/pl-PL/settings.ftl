@@ -3,6 +3,7 @@ label = Ustawienia
 
 general = Ogólne
 audio = Dźwięk
+graphics = Grafika
 chart = Beatmapa
 
 item-lang = Język
@@ -10,6 +11,19 @@ item-offline = Tryb offline
 item-offline-sub = Nie możesz wysłać swojego rekordu w trybie offline
 item-lowq = Niska jakość
 item-lowq-sub = Włącz tą opcje, jeśli UI się zacina
+item-fxaa = FXAA
+item-fxaa-sub = Wygładzaj krawędzie za pomocą antyaliasingu FXAA
+item-disable-effect = Wyłącz efekty beatmapy
+item-disable-effect-sub = Pomijaj efekty shaderów dołączone do beatmap, aby poprawić wydajność
+item-particle = Efekty cząsteczkowe
+item-particle-sub = Pokazuj cząsteczki od uderzeń i ocen
+item-aa-samples = Próbki antyaliasingu
+item-aa-samples-sub = Więcej próbek wygładza krawędzie, ale obciąża wydajność.
+item-ui-scale = Skala interfejsu
+item-ui-scale-sub = Dostosuj rozmiar elementów interfejsu.
+item-background-blur = Rozmycie tła
+item-texture-filter = Filtrowanie tekstur
+item-texture-filter-sub = Wygładza tekstury ilustracji. Wyłącz, aby uzyskać pikselowy wygląd.
 
 item-adjust = Automatyczne ustawienie opóźnienia
 item-adjust-sub = Ustaw opóźnienie automatycznie, aby zsynchronizować muzykę i beatmapę

@@ -3,6 +3,7 @@ label = CONFIGURAÇÕES
 
 general = Geral
 audio = Audio
+graphics = Gráficos
 chart = Beatmap
 debug = Depurar
 about = Informações
@@ -17,6 +18,19 @@ item-mp-addr-sub = Endereço do servidor, 'host:porta'
 item-mp-addr-invalid = Endereço de servidor inválido
 item-lowq = Modo de baixa qualidade
 item-lowq-sub = Habilite isto se a UI estiver lenta
+item-fxaa = FXAA
+item-fxaa-sub = Suavizar bordas com anti-aliasing FXAA
+item-disable-effect = Desativar Efeitos do Chart
+item-disable-effect-sub = Ignorar efeitos de shader do chart para melhorar o desempenho
+item-particle = Partículas
+item-particle-sub = Mostrar partículas geradas por acertos e julgamentos
+item-aa-samples = Amostras de Anti-Aliasing
+item-aa-samples-sub = Mais amostras suavizam as bordas, mas pesam no desempenho.
+item-ui-scale = Escala da Interface
+item-ui-scale-sub = Ajusta o tamanho dos elementos da interface.
+item-background-blur = Desfoque do Fundo
+item-texture-filter = Filtragem de Texturas
+item-texture-filter-sub = Suaviza as texturas da ilustração. Desative para um visual pixelado.
 item-insecure = Modo inseguro
 item-insecure-sub = Habilite isto se você não puder usar funcionalidades online. Torna sua conexão insegura!
 

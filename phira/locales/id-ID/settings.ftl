@@ -3,6 +3,7 @@ label = Settings
 
 general = Umum
 audio = Suara
+graphics = Grafis
 chart = Chart
 debug = Debug
 about = Tentang
@@ -17,6 +18,19 @@ item-mp-addr-sub = Server address, 'host:port'
 item-mp-addr-invalid = Server address tidak valid
 item-lowq = Mode Kualitas Rendah
 item-lowq-sub = Aktifkan ini jika UI nge-lag
+item-fxaa = FXAA
+item-fxaa-sub = Haluskan tepi dengan anti-aliasing FXAA
+item-disable-effect = Nonaktifkan Efek Chart
+item-disable-effect-sub = Lewati efek shader bawaan chart untuk meningkatkan performa
+item-particle = Efek Partikel
+item-particle-sub = Tampilkan partikel dari hit dan penilaian
+item-aa-samples = Sampel Anti-Aliasing
+item-aa-samples-sub = Sampel lebih banyak membuat tepi lebih halus, tetapi lebih berat.
+item-ui-scale = Skala UI
+item-ui-scale-sub = Sesuaikan ukuran elemen antarmuka.
+item-background-blur = Tingkat Buram Latar
+item-texture-filter = Pemfilteran Tekstur
+item-texture-filter-sub = Menghaluskan tekstur ilustrasi. Matikan untuk tampilan piksel.
 item-insecure = Mode insecure
 item-insecure-sub = Aktifkan ini jika Anda tidak dapat menggunakan fungsi online. Membuat koneksi Anda tidak aman!
 

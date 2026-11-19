@@ -3,6 +3,7 @@ label = AYARLAR
 
 general = Genel
 audio = Ses
+graphics = Görüntü
 chart = Müzikler
 debug = Hata Ayıklama
 about = Bilgi
@@ -17,6 +18,19 @@ item-mp-addr-sub = Snucu adresi, 'host:port'
 item-mp-addr-invalid = Geçersiz sunucu adresi
 item-lowq = Düşük kaliteli mod
 item-lowq-sub = Arayüz gecikmeliyse bunu seçin
+item-fxaa = FXAA
+item-fxaa-sub = Kenarları FXAA ile yumuşat
+item-disable-effect = Harita Efektlerini Kapat
+item-disable-effect-sub = Performansı artırmak için haritalara gömülü gölgelendirici efektlerini atla
+item-particle = Parçacık Efektleri
+item-particle-sub = Vuruş ve yargılardan doğan parçacıkları göster
+item-aa-samples = Kenar Yumuşatma Örnekleri
+item-aa-samples-sub = Daha fazla örnek kenarları yumuşatır ancak performansı düşürür.
+item-ui-scale = Arayüz Ölçeği
+item-ui-scale-sub = Arayüz öğelerinin boyutunu ayarlar.
+item-background-blur = Arka Plan Bulanıklığı
+item-texture-filter = Doku Filtreleme
+item-texture-filter-sub = İllüstrasyon dokularını yumuşatır. Kapatınca piksel görünümü olur.
 item-insecure = Emniyetsiz Mod
 item-insecure-sub = Çevrimiçi özellikleri kullanamıyorsanzı bunu açın. Bağlantınızı güvensiz hâle getirir!
 
