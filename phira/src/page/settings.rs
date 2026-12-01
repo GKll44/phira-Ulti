@@ -697,7 +697,7 @@ impl GraphicsList {
 
             return Ok(Some(true));
         }
-        if let Some(_) = self.ui_scale_slider.touch(touch, t, &mut config.ui_scale) {
+        if self.ui_scale_slider.touch(touch, t, &mut config.ui_scale).is_some() {
             UI_SCALE.store(config.ui_scale.to_bits(), Ordering::Relaxed);
             return Ok(Some(true));
         }
